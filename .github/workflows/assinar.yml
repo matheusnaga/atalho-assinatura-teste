@@ -1,0 +1,33 @@
+name: Assinar atalho
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  assinar:
+    runs-on: xcode-27
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assinar
+        run: |
+          sw_vers
+          mkdir -p saida
+          cp Teste.xml Teste.shortcut
+          plutil -lint Teste.shortcut
+          codigo=0
+          perl -e 'alarm 180; exec @ARGV' shortcuts sign --mode anyone --input Teste.shortcut --output saida/Teste.shortcut || codigo=$?
+          echo "codigo de saida: $codigo"
+          ls -l saida
+          test -s saida/Teste.shortcut
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atalho-assinado
+          path: saida/Teste.shortcut
+      - name: Conferir gatilhos
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -q lzfse
+          .venv/bin/python conferir.py saida/Teste.shortcut | tee -a "$GITHUB_STEP_SUMMARY"
